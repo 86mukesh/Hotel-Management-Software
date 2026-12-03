@@ -37,20 +37,20 @@ A comprehensive, state-of-the-art **Property Management System (PMS)** and **Foo
 - **Cart Controls**: Add items, adjust quantities (`+` / `-`), calculate subtotal in real-time.
 - **Order Tickets**: Live order feed with timestamps and bill status.
 
-### 4. 👥 Staff & Payroll Management
+### 5. 👥 Staff & Payroll Management
 - **Staff Directory**: Roles (General Manager, Front Desk, Housekeeping, Executive Chef, Security), shift timings, and joining dates.
 - **1-Click Salary Disbursement**: Easily toggle employee salary between `Paid` and `Pending`.
 - **Financial Overview**: Total monthly payroll expenditure and paid/pending employee count.
 - **CRUD Operations**: Add new staff members or remove records.
 
-### 5. 🤝 Hotel Owners & Partners Management (होटल मालिक व पार्टनर)
+### 6. 🤝 Hotel Owners & Partners Management (होटल मालिक व पार्टनर)
 - **Partner Registry**: Add, view, edit, and remove hotel business partners and owners.
 - **Equity Share Allocation**: Set and adjust ownership percentage shares (%) with a real-time equity distribution visual bar.
 - **Capital Investment Tracking**: Track capital invested by each partner.
 - **Real-Time Revenue Distribution**: Automatic calculation of estimated revenue profit shares based on live hotel revenues (Rooms + Dining).
 - **Edit & Management Modals**: Update partner roles, contact details, equity shares, and legal notes anytime with **"✏️ Edit"**.
 
-### 6. 📋 Reservations & GST Tax Invoicing
+### 7. 📋 Reservations & GST Tax Invoicing
 - **Check-in Engine**: Guest registration with contact information, ID proof (Aadhaar, Passport, Driving License), guest count, check-in/out dates, and automated night/rate calculation.
 - **Check-Out & Settlement**: Settle total room bill + all dining orders in one click; automatically releases the room to Housekeeping (`Cleaning`).
 - **Official GST Tax Invoice**:
@@ -60,7 +60,7 @@ A comprehensive, state-of-the-art **Property Management System (PMS)** and **Foo
   - Draw and save a guest electronic signature with a mouse, stylus, or touch screen; the saved signature appears on the invoice and stays with its booking.
   - One-click print / save to PDF with dedicated responsive `@media print` styling.
 
-### 7. 🗄️ Dual-Mode Database Engine & Central Server
+### 8. 🗄️ Dual-Mode Database Engine & Central Server
 - **Browser IndexedDB Engine**: High-performance, multi-megabyte structured database built into the browser (`GrandRoyalPalaceDB`). Supports ACID transactions across separate Object Stores (`rooms`, `bookings`, `orders`, `staff`, `partners`, `menu`, `settings`).
 - **Browser storage**: The app also mirrors data in LocalStorage for quick startup and offline use. Browser-only mode stores data on that device and browser profile.
 - **Offline backup and recovery**: Changes are saved to the browser while the central API is unavailable. When reconnecting to a populated server, the app asks whether to restore the saved browser copy or use the central records; the choice is explicit to prevent silent data loss.
@@ -75,7 +75,7 @@ A comprehensive, state-of-the-art **Property Management System (PMS)** and **Foo
 - **Database Management Console**: Real-time table row counters, manual database synchronization, database optimization & vacuuming, JSON export & restore.
 - **Android app**: Capacitor packages both hotel and customer screens into an installable debug APK. First launch asks for the hotel's HTTPS API address; Android-origin access must be allowed with `CORS_ORIGINS=https://localhost` on the server.
 
-### 8. 👤 Customer Accounts, Room Ratings & WhatsApp
+### 9. 👤 Customer Accounts, Room Ratings & WhatsApp
 - **Customer portal** (`/guest.html`): Customers can create an account or sign in, and see only bookings whose email matches their account.
 - **Privacy-conscious account data**: Collects name, email and phone with explicit consent. Email verification prevents a customer from claiming another person's booking by entering their email. Passwords are stored as salted scrypt hashes. Booking names, contact details, account data and ratings are persisted centrally in MySQL or the private JSON database file.
 - **Verified room ratings**: Every customer room card shows its average star rating. A signed-in customer can rate (and update their rating for) a room only after a completed stay recorded against the same account email.
@@ -92,13 +92,16 @@ A comprehensive, state-of-the-art **Property Management System (PMS)** and **Foo
 
 ### Option 2: Central Database Server (Multi-Device / Network)
 1. Install the project dependencies by running `npm install`.
-2. Copy `.env.example` to `.env`. Set a private `ADMIN_PASSWORD` of at least 10 characters (and optionally change `ADMIN_USERNAME`). Set `ADMIN_EMAIL`, `PUBLIC_BASE_URL`, and the hotel's `SMTP_*` settings to enable administrator password-reset links and customer email verification. Never commit or share `.env`. To use MySQL, also configure the database connection (see [MySQL setup](#mysql-setup)); without MySQL settings, the server uses `hotel_database.json`.
+2. Copy `.env.example` to `.env`. Set a private `ADMIN_PASSWORD` of at least 10 characters (and optionally change `ADMIN_USERNAME`). The server uses `hotel_database.json` by default. To enable administrator password-reset links and customer registration, set `ADMIN_EMAIL`, `PUBLIC_BASE_URL` to the actual customer-portal base URL, and the hotel's `SMTP_*` settings. Customer registration remains unavailable until email verification is configured. To use MySQL instead of JSON storage, uncomment and configure the optional `MYSQL_*` settings (see [MySQL setup](#mysql-setup)). Never commit or share `.env`.
 3. Double-click **`start-server.bat`** (or run `npm start` in terminal).
 4. Open `http://localhost:3000` for local use. Sign in to the PMS with the administrator credentials from `.env`; customers use `http://localhost:3000/guest.html`. If the static page is opened through the common local preview port `5500`, it automatically connects to the API on port `3000`.
 5. Before exposing the server to other devices or the public internet, put it behind HTTPS. Do not send passwords or customer information over a plain-HTTP network.
 6. Configure the WhatsApp country-code number in **Settings → Hotel Property Details**. For a first run with an empty database, the PMS initializes the hotel's room and demo records.
 
 Browser-only mode is intended for local/offline use and does not share customer accounts between devices. The central server is required for customer registration, shared bookings, reviews and WhatsApp configuration.
+
+### Hosting the server
+GitHub stores this project's source code; it does not run the Node.js API server. GitHub Pages alone cannot provide customer registration, email verification, shared bookings, or the database. Run `server.js` on a Node.js host or hotel server, configure its private environment variables there, and point the customer portal to that server. Do not put `.env`, SMTP passwords, database credentials, or customer data in the repository.
 
 After signing in, use **Settings → Admin Account** to change the administrator username, password, or both. The current password must be confirmed; new passwords must be 10–128 characters, and the username must be 3–64 characters with no spaces. The current session stays active and other administrator sessions are signed out. Updated credentials are saved centrally as a salted password hash in the git-ignored `hotel_admin_credentials.json` file.
 
@@ -115,7 +118,7 @@ The staff sign-in screen can also email a one-time password-reset link to `ADMIN
    ```sql
    CREATE DATABASE hotel_management CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
-2. Copy `.env.example` to `.env`; set `ADMIN_PASSWORD` to a private password with at least 10 characters, set `ADMIN_EMAIL`, the SMTP host/port/sender and `PUBLIC_BASE_URL` for password reset and customer verification emails, and set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` for your MySQL server.
+2. Copy `.env.example` to `.env`; set `ADMIN_PASSWORD` to a private password with at least 10 characters, set `ADMIN_EMAIL`, the SMTP host/port/sender and `PUBLIC_BASE_URL` for password reset and customer verification emails, and uncomment/configure `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` for your MySQL server.
 3. Run `npm install` and then start the app. The server creates its required tables automatically. Keep `.env` private; it contains database credentials.
 4. Existing records from `hotel_database.json` are imported automatically when the configured MySQL tables are empty.
 
@@ -132,11 +135,13 @@ Hotel Management Software/
 ├── style.css           # Imperial Gold luxury styling, responsive grid & print stylesheet
 ├── script.js           # Core PMS logic, IndexedDB client database & REST API connector
 ├── server.js           # Central REST Database Server (MySQL or JSON-file storage)
+├── android/            # Capacitor Android project
+├── dist/               # Built debug APK
+├── .env.example        # Environment template (private .env is git-ignored)
 ├── build-web.js        # Prepares app assets for Capacitor
 ├── capacitor.config.json # Capacitor Android app configuration
 ├── build-apk.bat       # D-drive Android APK build launcher
 ├── start-server.bat    # 1-Click Windows launcher for the database server
 ├── package.json        # Node.js project configuration
-├── .env.example        # MySQL connection settings template
 └── README.md           # Documentation & user manual
 ```
