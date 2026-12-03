@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRAND ROYAL PALACE - Luxury 5-Star Hotel Management System</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app-config.js"></script>
+</head>
+<body>
+
+  <div id="adminAuthGate" class="auth-gate visible">
+    <form class="auth-card" id="adminAuthForm" novalidate onsubmit="handleAdminAuthSubmit(event)">
+      <div class="auth-brand">
+        <div class="hotel-icon-badge">👑</div>
+        <div>
+          <strong>GRAND ROYAL PALACE</strong>
+          <span>Hotel Management System</span>
+        </div>
+      </div>
+      <div class="auth-heading">
+        <span class="auth-eyebrow">STAFF ACCESS</span>
+        <h1 id="adminAuthHeading">Welcome back</h1>
+        <p id="adminAuthMessage">Checking the central database…</p>
+      </div>
+      <div class="auth-connection" id="adminAuthConnection" data-status="checking" role="status" aria-live="polite">
+        <span class="auth-connection-dot" aria-hidden="true"></span>
+        <span id="adminAuthConnectionText">Checking hotel server…</span>
+        <button class="auth-retry-button" id="adminAuthRetryButton" type="button" onclick="checkServerConnection()">Retry</button>
+      </div>
+      <p class="auth-storage-note">Central connection keeps hotel data shared between devices. If the server is offline, changes are backed up in this browser.</p>
+      <details class="auth-server-settings">
+        <summary>Central server connection</summary>
+        <label class="form-label" for="apiServerUrl">Central API server URL</label>
+        <input class="input" id="apiServerUrl" name="apiServerUrl" type="url" autocomplete="url" placeholder="https://hotel.example.com">
+        <small>For local development, start the hotel server and use http://127.0.0.1:3000.</small>
+      </details>
+      <div id="adminLoginFields">
+        <label class="form-label" for="adminUsername">Administrator username</label>
+        <input class="input" id="adminUsername" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter your username" required>
+        <label class="form-label" for="adminPassword">Administrator password</label>
+        <div class="auth-password-field">
+          <input class="input" id="adminPassword" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Enter your password" required>
+          <button class="auth-password-toggle" type="button" onclick="toggleAdminPasswordVisibility('adminPassword', this)" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <button class="btn btn-gold btn-block" id="adminLoginButton" type="submit">Sign in to PMS</button>
+        <button class="auth-reset-link" type="button" onclick="setAdminAuthMode('request')">Forgot password?</button>
+      </div>
+      <div id="adminResetRequest" hidden>
+        <p>Request a one-time reset link sent to the administrator email configured on the hotel server.</p>
+        <button class="btn btn-gold btn-block" id="adminResetRequestButton" type="button" onclick="requestAdminPasswordReset()">Send reset link</button>
+        <button class="auth-reset-link" type="button" onclick="setAdminAuthMode('login')">Back to sign in</button>
+      </div>
+      <div id="adminResetComplete" hidden>
+        <label class="form-label" for="newAdminPassword">New administrator password</label>
+        <div class="auth-password-field">
+          <input class="input" id="newAdminPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters">
+          <button class="auth-password-toggle" type="button" onclick="toggleAdminPasswordVisibility('newAdminPassword', this)" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <label class="form-label" for="confirmAdminPassword">Confirm new password</label>
+        <div class="auth-password-field">
+          <input class="input" id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Re-enter your new password">
+          <button class="auth-password-toggle" type="button" onclick="toggleAdminPasswordVisibility('confirmAdminPassword', this)" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <button class="btn btn-gold btn-block" id="adminResetCompleteButton" type="submit">Update password</button>
+      </div>
+      <div class="auth-error" id="adminAuthError" role="alert"></div>
+      <a class="auth-guest-link" href="guest.html">Open the customer portal</a>
+      <button class="auth-theme-toggle" type="button" data-app-theme-toggle onclick="toggleAppTheme()">☀️ Day mode</button>
+    </form>
+  </div>
+
+  <!-- ================= TOPBAR ================= -->
+  <header class="topbar">
+    <div class="brand-wrapper">
+      <div class="hotel-icon-badge">👑</div>
+      <div>
+        <div class="logo">GRAND ROYAL PALACE <span>5-Star Luxury PMS & Resort Suite</span></div>
+      </div>
+      <div class="live-clock-pill" id="liveClockPill">
+        <span>🕒</span> <span id="clockDisplay">--:--:--</span>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="nav-desktop">
+      <div class="nav-item active" onclick="switchTab('dashboard')">
+        <span>📊</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="switchTab('rooms')">
+        <span>🛏️</span> Rooms (45)
+      </div>
+      <div class="nav-item" onclick="switchTab('restaurant')">
+        <span>🍽️</span> Dining POS
+      </div>
+      <div class="nav-item" onclick="switchTab('staff')">
+        <span>👥</span> Staff & Payroll
+      </div>
+      <div class="nav-item" onclick="switchTab('bookings')">
+        <span>📋</span> Bookings & Bills
+      </div>
+      <div class="nav-item" onclick="switchTab('partners')">
+        <span>🤝</span> Owners & Partners
+      </div>
+      <div class="nav-item" onclick="switchTab('settings')">
+        <span>⚙️</span> Settings & Data
+      </div>
+    </nav>
+
+    <!-- Topbar Actions -->
+    <div class="topbar-actions">
+      <button class="btn btn-gold" onclick="openBookingModal()">
+        <span>+</span> Book Room
+      </button>
+      <button class="btn btn-secondary" onclick="openAddPartnerModal()">
+        <span>+</span> Add Partner
+      </button>
+      <button class="btn btn-secondary" onclick="openStaffModal()">
+        <span>+</span> Add Staff
+      </button>
+      <button class="btn btn-secondary theme-toggle" type="button" data-app-theme-toggle onclick="toggleAppTheme()">☀️ Day mode</button>
+      <a class="btn btn-secondary" href="guest.html">Customer Portal</a>
+      <button class="btn btn-secondary" id="adminLogoutButton" onclick="logoutAdmin()" style="display:none;">Sign out</button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <main class="main-container">
+
+    <!-- ================= TAB 1: DASHBOARD ================= -->
+    <section id="dashboard" class="tab-content">
+      <!-- KPI Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-header">
+
+            <span class="stat-title">Total Rooms</span>
+            <span class="stat-icon">🏨</span>
+          </div>
+          <div class="stat-val" id="statTotalRooms">45</div>
+          <div class="stat-sub">Across 3 Luxury Floors</div>
+        </div>
+
+        <div class="stat-card stat-green">
+          <div class="stat-header">
+            <span class="stat-title">Available</span>
+            <span class="stat-icon">✅</span>
+          </div>
+          <div class="stat-val" style="color:var(--status-available)" id="statAvailable">0</div>
+          <div class="stat-sub">Ready for check-in</div>
+        </div>
+
+        <div class="stat-card stat-red">
+          <div class="stat-header">
+            <span class="stat-title">Occupied</span>
+            <span class="stat-icon">🔒</span>
+          </div>
+          <div class="stat-val" style="color:var(--status-occupied)" id="statOccupied">0</div>
+          <div class="stat-sub" id="statOccupancyPct">0% Occupancy</div>
+        </div>
+
+        <div class="stat-card stat-yellow">
+          <div class="stat-header">
+            <span class="stat-title">Cleaning / Maint</span>
+            <span class="stat-icon">🧹</span>
+          </div>
+          <div class="stat-val" style="color:var(--status-cleaning)" id="statCleaning">0</div>
+          <div class="stat-sub">Housekeeping active</div>
+        </div>
+
+        <div class="stat-card stat-blue">
+          <div class="stat-header">
+            <span class="stat-title">Room Revenue</span>
+            <span class="stat-icon">💼</span>
+          </div>
+          <div class="stat-val" style="color:#60a5fa" id="statRoomRevenue">₹0</div>
+          <div class="stat-sub" id="statBookingsCount">0 Bookings</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-title">Dining & Total</span>
+            <span class="stat-icon">🥂</span>
+          </div>
+          <div class="stat-val" style="color:var(--gold-300)" id="statTotalRevenue">₹0</div>
+          <div class="stat-sub" id="statRestSales">Dining: ₹0</div>
+        </div>
+      </div>
+
+      <!-- Occupancy Progress Gauge -->
+      <div class="occupancy-bar-wrapper">
+        <div class="occupancy-labels">
+          <span>Hotel Capacity Status</span>
+          <span id="occupancyTextSummary">Loading room status...</span>
+        </div>
+        <div class="occupancy-progress">
+          <div id="progAvail" class="progress-seg seg-avail" style="width: 33%"></div>
+          <div id="progOcc" class="progress-seg seg-occ" style="width: 33%"></div>
+          <div id="progClean" class="progress-seg seg-clean" style="width: 34%"></div>
+        </div>
+        <div class="occupancy-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--status-available)"></div> Available (Vacant)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--status-occupied)"></div> Occupied (Guest Checked In)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--status-cleaning)"></div> Housekeeping / Sanitizing</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--status-maintenance)"></div> Maintenance</div>
+        </div>
+      </div>
+
+      <!-- ================= PER-DAY INCOME & DAILY REVENUE TRACKER ================= -->
+      <div class="daily-income-panel">
+        <div class="daily-income-header">
+          <div>
+            <h3 style="font-family:var(--font-heading);font-size:1.15rem;color:#fff;display:flex;align-items:center;gap:8px;">
+              <span>📅</span> Per-Day Income & Daily Revenue (प्रति दिन की कमाई)
+            </h3>
+            <div style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">
+              View exact room bookings income and restaurant food orders income for any specific date.
+            </div>
+          </div>
+          <div class="daily-income-controls">
+            <label style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Select Date:</label>
+            <input type="date" id="incomeDayPicker" class="daily-date-input" onchange="handleDailyIncomeDateChange(this.value)">
+            <button class="btn btn-sm btn-gold" onclick="setIncomeDateToday()">Today</button>
+            <button class="btn btn-sm btn-secondary" onclick="setIncomeDateYesterday()">Yesterday</button>
+            <button class="btn btn-sm btn-secondary" onclick="toggleDailyBreakdown()" id="btnToggleDailyBreakdown">
+              <span>📋</span> Details
+            </button>
+          </div>
+        </div>
+
+        <div class="daily-income-grid">
+          <div class="daily-income-card highlight">
+            <div class="daily-card-label">💰 Selected Day Total Income</div>
+            <div class="daily-card-val gold" id="dayTotalIncome">₹0</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:4px;" id="dayTotalSub">Rooms + Restaurant Combined</div>
+          </div>
+          <div class="daily-income-card">
+            <div class="daily-card-label">🛏️ Day's Room Bookings Revenue</div>
+            <div class="daily-card-val blue" id="dayRoomIncome">₹0</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:4px;" id="dayRoomCount">0 Room Check-ins</div>
+          </div>
+          <div class="daily-income-card">
+            <div class="daily-card-label">🍽️ Day's Restaurant Orders Revenue</div>
+            <div class="daily-card-val amber" id="dayRestIncome">₹0</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:4px;" id="dayRestCount">0 Dining Orders</div>
+          </div>
+        </div>
+
+        <!-- Collapsible Details Table -->
+        <div id="dailyBreakdownWrap" class="hidden" style="margin-top:16px;border-top:1px solid var(--border-subtle);padding-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h4 style="font-size:0.85rem;color:var(--gold-300);">Transactions Breakdown for <span id="breakdownDateTitle">--</span></h4>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time / ID</th>
+                  <th>Source</th>
+                  <th>Particulars / Guest</th>
+                  <th>Room No.</th>
+                  <th style="text-align:right;">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="dailyBreakdownTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room Matrix -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>🎛️</span> Live Room Status Grid</h2>
+            <div class="card-subtitle">Click on any room to view details, 360° virtual preview, manage status, or check-in/out.</div>
+          </div>
+          <div class="room-matrix-controls">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="dashRoomSearch" placeholder="Search Room No. or Guest..." oninput="handleDashSearch(this.value)">
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="filter-btn active" onclick="filterDashGrid('ALL', this)">All (45)</button>
+              <button class="filter-btn" onclick="filterDashGrid('Available', this)">Available</button>
+              <button class="filter-btn" onclick="filterDashGrid('Occupied', this)">Occupied</button>
+              <button class="filter-btn" onclick="filterDashGrid('Cleaning', this)">Cleaning</button>
+            </div>
+          </div>
+        </div>
+        <div class="room-grid" id="roomGridDash"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: ROOMS CATALOG ================= -->
+    <section id="rooms" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>🛏️</span> Luxury Room Directory</h2>
+            <div class="card-subtitle">Browse suites, guest star ratings, photos, specifications, and instant booking.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="openBulkPriceModal()">✏️ Edit Suite Category Tariffs</button>
+            <button class="btn btn-gold" onclick="openBookingModal()">+ New Reservation</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterCatalogType('All', this)">All Suites (45)</button>
+          <button class="filter-btn" onclick="filterCatalogType('Deluxe', this)">Deluxe Rooms (15)</button>
+          <button class="filter-btn" onclick="filterCatalogType('Executive Suite', this)">Executive Suites (15)</button>
+          <button class="filter-btn" onclick="filterCatalogType('Presidential Suite', this)">Presidential Suites (15)</button>
+          <span style="margin: 0 8px; color: var(--border-gold);">|</span>
+          <button class="filter-btn" onclick="filterCatalogStatus('Available', this)">🟢 Available Only</button>
+        </div>
+
+        <div class="luxury-grid" id="luxuryRooms"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: RESTAURANT POS ================= -->
+    <section id="restaurant" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>🍽️</span> Royal Dining & Room Service POS</h2>
+            <div class="card-subtitle">Place room service orders, charge directly to room folio, or record direct orders.</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+            <div style="font-size:0.85rem;color:var(--gold-300);">
+              Total F&B Revenue: <b id="restHeaderTotal">₹0</b>
+            </div>
+            <button class="btn btn-secondary" onclick="openMenuManagerModal()">✏️ Edit Menu Prices & Add Dish</button>
+          </div>
+        </div>
+
+        <div class="rest-layout">
+          <!-- Left: Menu Selector -->
+          <div>
+            <div class="menu-category-tabs">
+              <button class="filter-btn active" onclick="filterMenuCat('All', this)">All Items</button>
+              <button class="filter-btn" onclick="filterMenuCat('Starters', this)">Starters</button>
+              <button class="filter-btn" onclick="filterMenuCat('Main Course', this)">Main Course</button>
+              <button class="filter-btn" onclick="filterMenuCat('Desserts', this)">Desserts</button>
+              <button class="filter-btn" onclick="filterMenuCat('Beverages', this)">Beverages</button>
+            </div>
+            <div class="menu-grid" id="menuItemsGrid"></div>
+          </div>
+
+          <!-- Right: Order Ticket & Active Room Orders -->
+          <div class="pos-cart-panel">
+            <h3 style="font-family:var(--font-heading);font-size:1.15rem;margin-bottom:10px;color:#fff;">Create Room Service Order</h3>
+
+            <div class="form-group">
+              <label class="form-label">Charge to Room (Occupied Rooms)</label>
+              <select class="input" id="restRoomSelect">
+                <option value="">-- Select Occupied Room --</option>
+              </select>
+            </div>
+
+            <div style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Selected Items</div>
+            <div class="pos-cart-items" id="posCartItems">
+              <div style="text-align:center;padding:24px 0;color:var(--text-muted);font-size:0.85rem;">
+                No items added yet.<br>Click any menu item on the left to add to cart.
+              </div>
+            </div>
+
+            <div class="cart-total-row">
+              <span>Order Subtotal:</span>
+              <span id="posCartSubtotal">₹0</span>
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-secondary flex-1" onclick="clearPosCart()">Clear</button>
+              <button class="btn btn-gold flex-1" id="posOrderButton" onclick="submitRoomOrder()">Confirm & Bill Order</button>
+            </div>
+
+            <!-- Recent Orders Feed -->
+            <div style="margin-top:20px;border-top:1px solid var(--border-gold);padding-top:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h4 style="font-size:0.85rem;color:var(--gold-300);">Recent Dining Orders</h4>
+                <span style="font-size:0.72rem;color:var(--text-muted);" id="orderCountBadge">0 Orders</span>
+              </div>
+              <div id="restOrdersList" style="max-height:180px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: STAFF & PAYROLL ================= -->
+    <section id="staff" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>👥</span> Staff Directory & Payroll Management</h2>
+            <div class="card-subtitle">Manage hotel staff profiles, duty timings, salaries, and salary payment disbursements.</div>
+          </div>
+          <button class="btn btn-gold" onclick="openStaffModal()">+ Add New Staff</button>
+        </div>
+
+        <!-- Payroll Summary Cards -->
+        <div class="stats-grid" style="margin-bottom:18px;">
+          <div class="stat-card">
+            <div class="stat-title">Total Staff Members</div>
+            <div class="stat-val" id="payrollTotalStaff">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Total Monthly Payroll</div>
+            <div class="stat-val" style="color:var(--gold-400)" id="payrollTotalAmt">₹0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Salaries Paid</div>
+            <div class="stat-val" style="color:var(--status-available)" id="payrollPaidCount">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Salaries Pending</div>
+            <div class="stat-val" style="color:var(--status-cleaning)" id="payrollPendingCount">0</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee Name</th>
+                <th>Gender</th>
+                <th>Department / Role</th>
+                <th>Joining Date</th>
+                <th>Shift Timings</th>
+                <th>Monthly Salary</th>
+                <th>Salary Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="empTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: BOOKINGS & BILLS ================= -->
+    <section id="bookings" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>📋</span> Guest Reservations & Tax Billing</h2>
+            <div class="card-subtitle">Real-time guest registry, checkout settlement, and GST invoice generation.</div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="bookingSearchInput" placeholder="Search Guest or Room..." oninput="handleBookingSearch(this.value)">
+            </div>
+            <button class="btn btn-gold" onclick="openBookingModal()">+ New Booking</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Booking ID</th>
+                <th>Guest Name</th>
+                <th>Contact</th>
+                <th>Room No.</th>
+                <th>Check-in / Out</th>
+                <th>Room Bill</th>
+                <th>Dining Bill</th>
+                <th>Total Settle</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bookTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB: PARTNERS & OWNERS ================= -->
+    <section id="partners" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>🤝</span> Hotel Owners & Partners (मालिक / पार्टनर प्रबंधन)</h2>
+            <div class="card-subtitle">Manage business partners, ownership equity shares (%), capital investments, and real-time revenue profit distribution.</div>
+          </div>
+          <button class="btn btn-gold" onclick="openAddPartnerModal()">+ Add New Partner / Owner</button>
+        </div>
+
+        <!-- Partner Summary KPI Cards -->
+        <div class="stats-grid" style="margin-bottom:18px;">
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Total Partners</span>
+              <span class="stat-icon">👥</span>
+            </div>
+            <div class="stat-val" id="kpiTotalPartners">0</div>
+            <div class="stat-sub">Registered Equity Holders</div>
+          </div>
+          <div class="stat-card stat-green">
+            <div class="stat-header">
+              <span class="stat-title">Total Equity Share</span>
+              <span class="stat-icon">📊</span>
+            </div>
+            <div class="stat-val" style="color:var(--status-available)" id="kpiTotalEquity">100%</div>
+            <div class="stat-sub" id="kpiEquityStatus">100% Allocated</div>
+          </div>
+          <div class="stat-card stat-blue">
+            <div class="stat-header">
+              <span class="stat-title">Total Capital Invested</span>
+              <span class="stat-icon">💼</span>
+            </div>
+            <div class="stat-val" style="color:#60a5fa" id="kpiTotalInvestment">₹0</div>
+            <div class="stat-sub">Combined Paid-up Capital</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Total Revenue Pool</span>
+              <span class="stat-icon">💰</span>
+            </div>
+            <div class="stat-val" style="color:var(--gold-300)" id="kpiPartnerRevPool">₹0</div>
+            <div class="stat-sub">Rooms + Dining Combined</div>
+          </div>
+        </div>
+
+        <!-- Equity Distribution Bar -->
+        <div class="occupancy-bar-wrapper" style="margin-bottom:18px;">
+          <div class="occupancy-labels">
+            <span>Partnership Equity Distribution</span>
+            <span id="equityDistributionSummary">Equity Ownership Split</span>
+          </div>
+          <div class="occupancy-progress" id="equityProgressBar" style="height:12px;background:rgba(255,255,255,0.06);"></div>
+          <div class="occupancy-legend" id="equityLegend"></div>
+        </div>
+
+        <!-- Partners Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Partner / Owner Name</th>
+                <th>Role / Designation</th>
+                <th>Ownership Share (%)</th>
+                <th>Investment (₹)</th>
+                <th>Est. Revenue Share (₹)</th>
+                <th>Contact Info</th>
+                <th>Joined Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="partnersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 6: SETTINGS & DATA ================= -->
+    <section id="settings" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>⚙️</span> System Settings & Data Management</h2>
+            <div class="card-subtitle">Manage hotel properties, backup data, or restore initial demo records.</div>
+          </div>
+        </div>
+
+        <div class="settings-layout">
+          <nav class="settings-sidebar" aria-label="Settings and data sections">
+            <div class="settings-sidebar-heading">ACCOUNT</div>
+            <a class="settings-nav-link" href="#settingsAdminAccount"><span>🔐</span> Admin Account</a>
+            <div class="settings-sidebar-heading">PREFERENCES</div>
+            <a class="settings-nav-link" href="#settingsProfile"><span>🏨</span> Hotel Profile</a>
+            <div class="settings-sidebar-heading">DATA MANAGEMENT</div>
+            <a class="settings-nav-link" href="#settingsDatabase"><span>🗄️</span> Database Overview</a>
+            <a class="settings-nav-link" href="#settingsBackup"><span>💾</span> Backup & Restore</a>
+            <a class="settings-nav-link settings-nav-danger" href="#settingsReset"><span>⚠️</span> Reset Demo Data</a>
+          </nav>
+
+          <div class="settings-panels">
+            <section class="settings-panel" id="settingsAdminAccount">
+              <div class="settings-panel-heading">
+                <div class="settings-panel-icon">🔐</div>
+                <div>
+                  <h3>Administrator Account</h3>
+                  <p>Update the central sign-in username and password. Your current password is required to confirm changes.</p>
+                </div>
+              </div>
+              <form id="adminCredentialsForm" onsubmit="updateAdminCredentials(event)">
+                <div class="settings-form-grid">
+                  <div class="form-group settings-form-wide">
+                    <label class="form-label" for="adminCurrentPassword">Current password *</label>
+                    <div class="auth-password-field">
+                      <input class="input" id="adminCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required>
+                      <button class="auth-password-toggle" type="button" onclick="toggleAdminPasswordVisibility('adminCurrentPassword', this)" aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
+                  </div>
+                  <div class="form-group settings-form-wide">
+                    <label class="form-label" for="adminNewUsername">New username</label>
+                    <input class="input" id="adminNewUsername" autocomplete="username" minlength="3" maxlength="64" placeholder="Leave blank to keep your current username">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="adminNewPassword">New password</label>
+                    <div class="auth-password-field">
+                      <input class="input" id="adminNewPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters">
+                      <button class="auth-password-toggle" type="button" onclick="toggleAdminPasswordVisibility('adminNewPassword', this)" aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="adminConfirmNewPassword">Confirm new password</label>
+                    <div class="auth-password-field">
+                      <input class="input" id="adminConfirmNewPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Re-enter the new password">
+                      <button class="auth-password-toggle" type="button" onclick="toggleAdminPasswordVisibility('adminConfirmNewPassword', this)" aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="room-edit-help settings-form-wide">Leave a field blank to keep that credential unchanged. Other administrator sessions will be signed out after an update.</p>
+                <p class="auth-error" id="adminCredentialsError" role="alert"></p>
+                <p class="guest-message" id="adminCredentialsSuccess" role="status" aria-live="polite"></p>
+                <button class="btn btn-gold" id="adminCredentialsButton" type="submit">Update administrator account</button>
+              </form>
+            </section>
+
+            <section class="settings-panel" id="settingsProfile">
+              <div class="settings-panel-heading">
+                <div class="settings-panel-icon">🏨</div>
+                <div>
+                  <h3>Hotel Property Details</h3>
+                  <p>Update your hotel's identity and contact information.</p>
+                </div>
+              </div>
+              <div class="settings-form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="cfgHotelName">Hotel Name</label>
+                  <input class="input" id="cfgHotelName" value="Grand Royal Palace Hotel & Resort">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgGstin">GSTIN / Tax ID</label>
+                  <input class="input" id="cfgGstin" value="07AAAAA0000A1Z5">
+                </div>
+                <div class="form-group settings-form-wide">
+                  <label class="form-label" for="cfgAddress">Address & City</label>
+                  <input class="input" id="cfgAddress" value="Palace Road, Marine Bay Boulevard, Mumbai - 400001">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgPhone">Contact Phone</label>
+                  <input class="input" id="cfgPhone" value="+91 22 8899 7700">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgEmail">Contact Email</label>
+                  <input class="input" id="cfgEmail" value="concierge@grandroyalpalace.com">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgWhatsappNumber">WhatsApp Business Number</label>
+                  <input class="input" id="cfgWhatsappNumber" inputmode="numeric" autocomplete="tel" placeholder="Country code + number, digits only">
+                  <small class="room-edit-help">Add the country code (for example 91…). Used for a customer-initiated WhatsApp chat; no customer details are sent automatically.</small>
+                </div>
+                <div class="form-group settings-form-wide">
+                  <label class="form-label" for="cfgCentralApiUrl">Central API URL for this device</label>
+                  <input class="input" id="cfgCentralApiUrl" type="url" autocomplete="url" placeholder="https://hotel.example.com">
+                  <small class="room-edit-help">Device-local setting (not synced to the hotel database). Saving reconnects this app to that server.</small>
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="saveCentralApiUrl()">Change server</button>
+                </div>
+              </div>
+              <button class="btn btn-gold" onclick="saveHotelSettings()">Save Hotel Profile</button>
+            </section>
+
+            <section class="settings-panel" id="settingsDatabase">
+              <div class="settings-panel-heading">
+                <div class="settings-panel-icon">🗄️</div>
+                <div>
+                  <h3>Database Overview</h3>
+                  <p>Check connection status and records stored in each table.</p>
+                </div>
+                <div id="dbStatusBadge" class="badge badge-available">🟢 IndexedDB Active</div>
+              </div>
+              <div class="settings-database-description" id="dbEngineDescription">
+                Database Engine: <b>Browser IndexedDB + LocalStorage Mirror</b>. Supports transactional structured tables, ACID queries, and offline persistence.
+              </div>
+              <div class="settings-table-grid">
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">🛏️ Rooms Table</div>
+                  <div class="stat-val" id="dbCountRooms">45 rows</div>
+                </div>
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">📋 Bookings Table</div>
+                  <div class="stat-val" id="dbCountBookings">0 rows</div>
+                </div>
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">🍽️ Dining Orders Table</div>
+                  <div class="stat-val" id="dbCountOrders">0 rows</div>
+                </div>
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">👥 Staff Table</div>
+                  <div class="stat-val" id="dbCountStaff">0 rows</div>
+                </div>
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">🤝 Partners Table</div>
+                  <div class="stat-val" id="dbCountPartners">0 rows</div>
+                </div>
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">📜 Food Menu Table</div>
+                  <div class="stat-val" id="dbCountMenu">0 rows</div>
+                </div>
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">👤 Customer Accounts</div>
+                  <div class="stat-val" id="dbCountCustomers">0 rows</div>
+                </div>
+                <div class="stat-card settings-stat-card">
+                  <div class="stat-title">⭐ Room Ratings</div>
+                  <div class="stat-val" id="dbCountRoomRatings">0 rows</div>
+                </div>
+              </div>
+              <div class="settings-customer-list">
+                <div class="settings-panel-heading">
+                  <div>
+                    <h3>Registered Customers</h3>
+                    <p>Names, contact details, verification and linked stay totals. Password data is never displayed.</p>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="loadCustomerDatabaseOverview()">Refresh</button>
+                </div>
+                <div class="table-wrap" id="customerOverviewWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Customer ID</th>
+                        <th>Customer Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Verified</th>
+                        <th>Bookings</th>
+                        <th>Completed Stays</th>
+                        <th>Registered</th>
+                      </tr>
+                    </thead>
+                    <tbody id="customerOverviewTable">
+                      <tr><td colspan="8" style="text-align:center;color:var(--text-muted);">Loading customer accounts…</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="settings-action-row">
+                <button class="btn btn-gold flex-1" onclick="syncDatabaseManual()"><span>🔄</span> Sync & Save Database</button>
+                <button class="btn btn-secondary flex-1" onclick="vacuumDatabase()"><span>🧹</span> Optimize & Vacuum</button>
+              </div>
+            </section>
+
+            <section class="settings-panel" id="settingsBackup">
+              <div class="settings-panel-heading">
+                <div class="settings-panel-icon">💾</div>
+                <div>
+                  <h3>Backup & Restore</h3>
+                  <p>Download a backup file or restore your hotel data from a previous backup.</p>
+                </div>
+              </div>
+              <div class="settings-action-row">
+                <button class="btn btn-secondary flex-1" onclick="exportDataJson()"><span>💾</span> Export Backup (.json)</button>
+                <label class="btn btn-secondary flex-1 settings-file-button">
+                  <span>📂</span> Restore Backup
+                  <input type="file" id="importJsonInput" accept=".json" onchange="importDataJson(event)">
+                </label>
+              </div>
+            </section>
+
+            <section class="settings-panel settings-panel-danger" id="settingsReset">
+              <div class="settings-panel-heading">
+                <div class="settings-panel-icon">⚠️</div>
+                <div>
+                  <h3>Reset Demo Data</h3>
+                  <p>Replace the current records with the original demo data. This cannot be undone.</p>
+                </div>
+              </div>
+              <button class="btn btn-danger" onclick="resetToDemoData()"><span>🔄</span> Factory Reset Database</button>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= MOBILE BOTTOM NAV ================= -->
+  <nav class="bottom-nav">
+    <div class="b-item active" onclick="switchTab('dashboard', this)">
+      <span>📊</span>Dashboard
+    </div>
+    <div class="b-item" onclick="switchTab('rooms', this)">
+      <span>🛏️</span>Rooms
+    </div>
+    <div class="b-item" onclick="switchTab('restaurant', this)">
+      <span>🍽️</span>Dining
+    </div>
+    <div class="b-item" onclick="switchTab('staff', this)">
+      <span>👥</span>Staff
+    </div>
+    <div class="b-item" onclick="switchTab('bookings', this)">
+      <span>📋</span>Bills
+    </div>
+    <div class="b-item" onclick="switchTab('partners', this)">
+      <span>🤝</span>Owners
+    </div>
+    <div class="b-item" onclick="switchTab('settings', this)">
+      <span>⚙️</span>Data
+    </div>
+  </nav>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. ROOM DETAILS & 360 TOUR MODAL -->
+  <div class="modal" id="roomModal">
+    <div class="modal-box large">
+      <div class="modal-header">
+        <h3 class="modal-title" id="roomModalTitle">Room Details</h3>
+        <button class="modal-close-btn" onclick="closeRoomModal()">&times;</button>
+      </div>
+
+      <div class="rest-layout" style="gap:14px;">
+        <!-- Left: Image & Virtual Tour -->
+        <div>
+          <div style="position:relative;border-radius:var(--radius-md);overflow:hidden;height:220px;border:1px solid var(--border-gold);">
+            <img id="roomMainImg" src="" style="width:100%;height:100%;object-fit:cover;">
+            <div id="roomModalStatusBadge" style="position:absolute;top:10px;right:10px;"></div>
+          </div>
+
+          <!-- Thumbnails -->
+          <div id="roomThumbsRow" style="display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:4px;"></div>
+
+          <!-- 360 Virtual Interactive View Canvas -->
+          <div class="virtual-tour-canvas-wrap">
+            <canvas id="virtualTourCanvas"></canvas>
+            <div class="virtual-tour-overlay">
+              <span class="virtual-tour-badge">🎥 Interactive 360° Panorama Simulation (Drag to Pan)</span>
+              <button class="btn btn-sm btn-gold" onclick="resetTourView()">Reset View</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Specifications & Quick Actions -->
+        <div>
+          <div style="background:rgba(0,0,0,0.4);border:1px solid var(--border-gold);border-radius:var(--radius-md);padding:14px;margin-bottom:14px;" id="roomDetailSpecs">
+            <!-- Populated via JS -->
+          </div>
+
+          <!-- Room Status Quick Switcher -->
+          <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:12px;margin-bottom:14px;">
+            <label class="form-label">Set Room Housekeeping Status</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button class="btn btn-sm btn-success" onclick="setModalRoomStatus('Available')">🟢 Available</button>
+              <button class="btn btn-sm btn-secondary" style="border-color:var(--status-cleaning);color:var(--status-cleaning)" onclick="setModalRoomStatus('Cleaning')">🟡 Housekeeping</button>
+              <button class="btn btn-sm btn-secondary" style="border-color:var(--status-maintenance);color:var(--status-maintenance)" onclick="setModalRoomStatus('Maintenance')">🟣 Maintenance</button>
+              <button class="btn btn-sm btn-danger" onclick="setModalRoomStatus('Occupied')">🔴 Occupied</button>
+            </div>
+          </div>
+
+          <div id="roomModalActions">
+            <!-- Action buttons injected via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT ROOM NUMBER AND PHOTO -->
+  <div class="modal" id="editRoomModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editRoomModalTitle">Edit Room</h3>
+        <button class="modal-close-btn" onclick="closeEditRoomModal()">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="editRoomNumberInput">Room Number *</label>
+        <input class="input" id="editRoomNumberInput" type="number" min="1" max="9999" step="1" required>
+        <div class="room-edit-help">Room numbers must be unique. Existing bookings and dining orders will follow the updated number.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="editRoomPhotoInput">Replace Main Room Photo</label>
+        <label class="room-photo-upload" for="editRoomPhotoInput">
+          <img id="editRoomPhotoPreview" src="" alt="Room photo preview">
+          <span class="room-photo-upload-copy">
+            <b>Choose a room photo</b>
+            <small id="editRoomPhotoName">Current main photo</small>
+            <small>JPG, PNG, WebP · Up to 10 MB</small>
+          </span>
+        </label>
+        <input id="editRoomPhotoInput" class="room-photo-file-input" type="file" accept="image/*" onchange="handleRoomPhotoSelection(event)">
+        <div class="room-edit-help">The selected image is resized and compressed before saving. Other room photos are kept.</div>
+      </div>
+
+      <div class="room-edit-modal-actions">
+        <button class="btn btn-secondary flex-1" onclick="closeEditRoomModal()">Cancel</button>
+        <button class="btn btn-gold flex-1" onclick="saveRoomDetails()">Save Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. NEW BOOKING MODAL -->
+  <div class="modal" id="bookingModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">New Guest Reservation</h3>
+        <button class="modal-close-btn" onclick="closeBookingModal()">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Guest Full Name *</label>
+        <input class="input" id="bGuestName" placeholder="e.g. Vikramaditya Sharma" required>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Phone Number *</label>
+          <input class="input" id="bPhone" placeholder="+91 98765 43210" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Customer account email *</label>
+          <input class="input" id="bEmail" type="email" placeholder="guest@example.com" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Select Room *</label>
+        <select class="input" id="bRoomSelect" onchange="handleRoomSelectChange(this.value)">
+          <option value="">-- Choose an Available Suite --</option>
+        </select>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Check-in Date *</label>
+          <input class="input" id="bCheckIn" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Check-out Date *</label>
+          <input class="input" id="bCheckOut" type="date">
+        </div>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Number of Guests</label>
+          <select class="input" id="bGuestsCount">
+            <option value="1">1 Guest</option>
+            <option value="2" selected>2 Guests</option>
+            <option value="3">3 Guests</option>
+            <option value="4">4 Guests</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Room Rate / Night (₹)</label>
+          <input class="input" id="bAmount" type="number" readonly>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ID Proof Type (Govt ID / Passport)</label>
+        <select class="input" id="bIdProof">
+          <option value="Aadhaar Card">Aadhaar Card</option>
+          <option value="Passport">Passport</option>
+          <option value="Driving License">Driving License</option>
+          <option value="Voter ID">Voter ID</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn btn-secondary flex-1" onclick="closeBookingModal()">Cancel</button>
+        <button class="btn btn-gold flex-1" onclick="confirmBooking()">Confirm Reservation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ADD STAFF MODAL -->
+  <div class="modal" id="staffModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Staff Member</h3>
+        <button class="modal-close-btn" onclick="closeStaffModal()">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Staff Full Name *</label>
+        <input class="input" id="sName" placeholder="e.g. Sunita Devi" required>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Gender *</label>
+          <select class="input" id="sGender">
+            <option value="Female">👩 Female</option>
+            <option value="Male">👨 Male</option>
+            <option value="Other">🧑 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Department / Role *</label>
+          <select class="input" id="sRole">
+            <option value="General Manager">General Manager</option>
+            <option value="Front Desk Manager">Front Desk Manager</option>
+            <option value="Receptionist">Receptionist</option>
+            <option value="Housekeeping Supervisor">Housekeeping Supervisor</option>
+            <option value="Housekeeping Staff">Housekeeping Staff</option>
+            <option value="Executive Chef">Executive Chef</option>
+            <option value="Sous Chef">Sous Chef</option>
+            <option value="Food & Beverage Waiter">F&B Waiter</option>
+            <option value="Chief Security Officer">Chief Security Officer</option>
+            <option value="Security Guard">Security Guard</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Joining Date</label>
+          <input class="input" id="sJoinDate" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Shift Timing</label>
+          <select class="input" id="sTiming">
+            <option value="Morning: 7 AM - 3 PM">Morning: 7 AM - 3 PM</option>
+            <option value="General: 9 AM - 6 PM">General: 9 AM - 6 PM</option>
+            <option value="Evening: 3 PM - 11 PM">Evening: 3 PM - 11 PM</option>
+            <option value="Night: 11 PM - 7 AM">Night: 11 PM - 7 AM</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Monthly Salary (₹) *</label>
+        <input class="input" id="sSalary" type="number" placeholder="e.g. 25000" required>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn btn-secondary flex-1" onclick="closeStaffModal()">Cancel</button>
+        <button class="btn btn-gold flex-1" onclick="saveStaffMember()">Save Staff</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. OFFICIAL GST TAX INVOICE MODAL -->
+  <div class="modal" id="invoiceModal">
+    <div class="modal-box large" style="max-width:850px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Tax Invoice / Bill Settlement</h3>
+        <button class="modal-close-btn" onclick="closeInvoiceModal()">&times;</button>
+      </div>
+
+      <!-- Printable Invoice Area -->
+      <div id="invoicePrintArea" class="invoice-paper">
+        <div class="invoice-header">
+          <div>
+            <div class="invoice-hotel-name" id="invHotelName">Grand Royal Palace</div>
+            <div class="invoice-hotel-sub" id="invHotelDetails">
+              Luxury 5-Star Hotel & Resort<br>
+              Marine Bay Boulevard, Mumbai - 400001<br>
+              GSTIN: 07AAAAA0000A1Z5 | Phone: +91 22 8899 7700
+            </div>
+          </div>
+          <div class="invoice-badge-title">
+            <div class="invoice-title-text">TAX INVOICE</div>
+            <div style="font-size:0.8rem;color:#666;margin-top:4px;" id="invNumber">INV-#0000</div>
+            <div style="font-size:0.75rem;color:#888;" id="invDate">Date: --</div>
+          </div>
+        </div>
+
+        <div class="invoice-meta-grid">
+          <div class="invoice-meta-block">
+            <strong>BILLED TO:</strong><br>
+            <span id="invGuestName">Guest Name</span><br>
+            <span>Phone: </span><span id="invGuestPhone">--</span><br>
+            <span>Email: </span><span id="invGuestEmail">--</span><br>
+            <span>ID Proof: </span><span id="invGuestId">--</span><br>
+            <span>Guests: </span><span id="invGuestCount">--</span>
+          </div>
+          <div class="invoice-meta-block">
+            <strong>STAY PARTICULARS:</strong><br>
+            <span>Room Number: </span><b id="invRoomNo">--</b> (<span id="invRoomType">--</span>)<br>
+            <span>Check-in: </span><span id="invCheckIn">--</span><br>
+            <span>Check-out: </span><span id="invCheckOut">--</span> (<span id="invNights">1</span> Night(s))
+          </div>
+        </div>
+
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th style="text-align:center;">Qty / Nights</th>
+              <th style="text-align:right;">Rate (₹)</th>
+              <th style="text-align:right;">Amount (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="invItemsBody"></tbody>
+        </table>
+
+        <div class="invoice-summary-box">
+          <div class="invoice-sum-row">
+            <span>Subtotal:</span>
+            <span id="invSubtotal">₹0</span>
+          </div>
+          <div class="invoice-sum-row invoice-discount-row" id="invDiscountRow" hidden>
+            <span id="invDiscountLabel">Offer Discount:</span>
+            <span id="invDiscount">−₹0</span>
+          </div>
+          <div class="invoice-sum-row">
+            <span>CGST (6%):</span>
+            <span id="invCgst">₹0</span>
+          </div>
+          <div class="invoice-sum-row">
+            <span>SGST (6%):</span>
+            <span id="invSgst">₹0</span>
+          </div>
+          <div class="invoice-sum-row">
+            <span>Luxury Hospitality Cess (2%):</span>
+            <span id="invCess">₹0</span>
+          </div>
+          <div class="invoice-sum-row grand-total">
+            <span>Net Payable:</span>
+            <span id="invGrandTotal">₹0</span>
+          </div>
+        </div>
+
+        <div class="invoice-footer">
+          <div class="invoice-settlement-line">
+            <span><strong>Settlement Status:</strong> <b id="invSettlementStatus">Pending</b></span>
+            <span><strong>Settlement Amount:</strong> <b id="invSettlementAmount">₹0</b></span>
+          </div>
+          <p>Thank you for choosing Grand Royal Palace Hotel & Resort. We look forward to welcoming you again.</p>
+          <div class="invoice-signature-block">
+            <div class="invoice-signature">
+              <img id="invoiceSignatureImage" alt="Guest electronic signature" hidden>
+              <div class="invoice-signature-line"></div>
+              <strong>Guest Signature</strong>
+              <small id="invoiceSignatureDate">Signature not provided</small>
+            </div>
+            <div class="invoice-signature">
+              <div class="invoice-signature-line"></div>
+              <strong>Authorized Hotel Representative</strong>
+            </div>
+          </div>
+          <p class="invoice-legal-note">When provided, the drawn electronic signature is stored with this booking record; it is not a certificate-based digital signature.</p>
+        </div>
+      </div>
+
+      <div class="invoice-offer-controls" role="group" aria-label="Select invoice offer">
+        <span>Apply offer:</span>
+        <span id="invoiceOfferCurrent" aria-live="polite">Current: no offer</span>
+        <button class="btn btn-secondary btn-sm" type="button" data-invoice-offer="0" onclick="setInvoiceOffer(0)">No Offer</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-invoice-offer="10" onclick="setInvoiceOffer(10)">10% Off</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-invoice-offer="20" onclick="setInvoiceOffer(20)">20% Off</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="editInvoiceOffer()">Edit offer</button>
+      </div>
+      <div id="invoiceOfferEditor" class="invoice-offer-editor" hidden>
+        <label class="form-label" for="invoiceOfferPercentInput">Custom offer (%)</label>
+        <input class="input" id="invoiceOfferPercentInput" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="Enter 1 to 100">
+        <button class="btn btn-gold btn-sm" type="button" onclick="saveEditedInvoiceOffer()">Apply edited offer</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="cancelInvoiceOfferEdit()">Cancel</button>
+      </div>
+
+      <section class="signature-pad-panel" aria-label="Electronic guest signature">
+        <div class="signature-pad-heading">
+          <div>
+            <h4>Guest Electronic Signature</h4>
+            <p>Draw with a finger, stylus, or mouse. The saved signature is added to the printed invoice.</p>
+          </div>
+          <span id="signatureSavedBadge" class="signature-saved-badge">Not signed</span>
+        </div>
+        <canvas id="invoiceSignaturePad" aria-label="Draw guest signature here"></canvas>
+        <div class="signature-pad-actions">
+          <button class="btn btn-secondary btn-sm" onclick="clearInvoiceSignaturePad()">Clear Pad</button>
+          <button class="btn btn-danger btn-sm" id="removeInvoiceSignatureButton" onclick="removeInvoiceSignature()" hidden>Remove Saved Signature</button>
+          <button class="btn btn-gold btn-sm" id="saveInvoiceSignatureButton" onclick="saveInvoiceSignature()" disabled>Save Signature</button>
+        </div>
+      </section>
+
+      <!-- Action Buttons -->
+      <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:18px;" class="invoice-actions">
+        <button class="btn btn-secondary" onclick="closeInvoiceModal()">Close</button>
+        <button class="btn btn-gold" onclick="printTaxInvoice()">
+          <span>🖨️</span> Print / Save PDF Invoice
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. EDIT ROOM PRICE / TARIFF MODAL -->
+  <div class="modal" id="editRoomPriceModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Room Tariff / Price</h3>
+        <button class="modal-close-btn" onclick="closeEditRoomPriceModal()">&times;</button>
+      </div>
+
+      <div style="background:rgba(0,0,0,0.3);padding:14px;border-radius:var(--radius-md);margin-bottom:14px;border:1px solid var(--border-gold);">
+        <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.8px;">Target Room</div>
+        <div style="font-size:1.15rem;font-weight:700;color:#fff;margin-top:2px;" id="editPriceRoomTitle">Room 101 (Deluxe)</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">New Rate Per Night (₹) *</label>
+        <input class="input" id="editPriceInput" type="number" min="500" step="100" placeholder="e.g. 5000" required>
+      </div>
+
+      <div class="form-group" style="display:flex;align-items:center;gap:10px;margin-top:12px;">
+        <input type="checkbox" id="editPriceApplyAll" style="width:18px;height:18px;accent-color:var(--gold-500);cursor:pointer;">
+        <label for="editPriceApplyAll" style="font-size:0.82rem;color:var(--gold-300);cursor:pointer;" id="editPriceApplyAllLabel">
+          Apply this price to ALL rooms in this category
+        </label>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-secondary flex-1" onclick="closeEditRoomPriceModal()">Cancel</button>
+        <button class="btn btn-gold flex-1" onclick="saveRoomPrice()">Save & Update Price</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. BULK CATEGORY TARIFFS MODAL -->
+  <div class="modal" id="bulkPriceModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Suite Category Tariffs</h3>
+        <button class="modal-close-btn" onclick="closeBulkPriceModal()">&times;</button>
+      </div>
+
+      <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:16px;">
+        Update standard nightly pricing across all 45 luxury rooms by suite category:
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Deluxe Rooms (15 Rooms: 101 - 115) Rate / Night (₹)</label>
+        <input class="input" id="bulkPriceDeluxe" type="number" step="100">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Executive Suites (15 Rooms: 201 - 215) Rate / Night (₹)</label>
+        <input class="input" id="bulkPriceExecutive" type="number" step="100">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Presidential Suites (15 Rooms: 301 - 315) Rate / Night (₹)</label>
+        <input class="input" id="bulkPricePresidential" type="number" step="100">
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-secondary flex-1" onclick="closeBulkPriceModal()">Cancel</button>
+        <button class="btn btn-gold flex-1" onclick="saveBulkPrices()">Update All Category Tariffs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. RESTAURANT MENU & PRICE MANAGER MODAL -->
+  <div class="modal" id="menuManagerModal">
+    <div class="modal-box large">
+      <div class="modal-header">
+        <h3 class="modal-title">Dining Menu & Pricing Manager</h3>
+        <button class="modal-close-btn" onclick="closeMenuManagerModal()">&times;</button>
+      </div>
+
+      <div class="rest-layout" style="gap:16px;">
+        <!-- Left: Current Menu Items & Price Editor -->
+        <div>
+          <h4 style="font-size:0.9rem;color:var(--gold-300);margin-bottom:8px;">Edit Existing Dish Prices</h4>
+          <div style="max-height:360px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:6px;">
+            <table class="menu-manager-table">
+              <thead>
+                <tr>
+                  <th>Dish Name</th>
+                  <th>Category</th>
+                  <th>Price (₹)</th>
+                  <th>Photo</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="menuEditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right: Add New Dish Form -->
+        <div style="background:rgba(0,0,0,0.3);padding:16px;border-radius:var(--radius-md);border:1px solid var(--border-gold);">
+          <h4 style="font-size:0.9rem;color:var(--gold-300);margin-bottom:12px;">+ Add New Menu Item</h4>
+
+          <div class="form-group">
+            <label class="form-label">Dish Name *</label>
+            <input class="input" id="newDishName" maxlength="80" placeholder="e.g. Royal Dal Makhani">
+          </div>
+
+          <div class="input-row input-row-2">
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <select class="input" id="newDishCategory">
+                <option value="Starters">Starters</option>
+                <option value="Main Course">Main Course</option>
+                <option value="Desserts">Desserts</option>
+                <option value="Beverages">Beverages</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Price (₹) *</label>
+              <input class="input" id="newDishPrice" type="number" min="10" max="100000" step="1" placeholder="450">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Brief Description</label>
+            <input class="input" id="newDishDesc" maxlength="180" placeholder="e.g. Traditional slow-cooked lentils">
+          </div>
+
+          <div class="form-group">
+          <label class="form-label" for="newDishPhoto">Dish Photo</label>
+          <input class="input" id="newDishPhoto" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewNewDishPhoto(event)">
+          <div class="menu-photo-preview" id="newDishPhotoPreview" hidden></div>
+          </div>
+
+          <button class="btn btn-gold btn-block" style="margin-top:10px;" onclick="addNewDishToMenu()">
+          Add Dish to Menu
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. ADD / EDIT PARTNER & OWNER MODAL -->
+  <div class="modal" id="partnerModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="partnerModalTitle">Add Partner / Owner</h3>
+        <button class="modal-close-btn" onclick="closePartnerModal()">&times;</button>
+      </div>
+
+      <input type="hidden" id="partnerEditId">
+
+      <div class="form-group">
+        <label class="form-label">Partner / Owner Full Name *</label>
+        <input class="input" id="pName" placeholder="e.g. Rajesh Singhania" required>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Role / Designation *</label>
+          <select class="input" id="pRole">
+            <option value="Managing Partner">Managing Partner (प्रबंधक पार्टनर)</option>
+            <option value="Executive Director">Executive Director (निदेशक)</option>
+            <option value="Co-Owner">Co-Owner (सह-मालिक)</option>
+            <option value="Investor Partner">Investor Partner (निवेशक)</option>
+            <option value="Silent / Sleeping Partner">Silent / Sleeping Partner</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ownership Share (%) *</label>
+          <input class="input" id="pShare" type="number" min="1" max="100" step="0.5" placeholder="e.g. 50" required>
+        </div>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Capital Investment (₹)</label>
+          <input class="input" id="pInvestment" type="number" step="10000" placeholder="e.g. 5000000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Joining Date</label>
+          <input class="input" id="pJoinDate" type="date">
+        </div>
+      </div>
+
+      <div class="input-row input-row-2">
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input class="input" id="pPhone" placeholder="+91 98200 11223">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input class="input" id="pEmail" type="email" placeholder="owner@hotel.com">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes / Agreement Details</label>
+        <input class="input" id="pNotes" placeholder="e.g. Registered Partnership Deed Ref #402">
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-secondary flex-1" onclick="closePartnerModal()">Cancel</button>
+        <button class="btn btn-gold flex-1" onclick="savePartner()">Save Partner Details</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container"></div>
+
+  <!-- JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>

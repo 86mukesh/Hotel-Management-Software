@@ -1,0 +1,12 @@
+{
+  "appId": "com.grandroyalpalace.hotel",
+  "appName": "Grand Royal Palace Hotel",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

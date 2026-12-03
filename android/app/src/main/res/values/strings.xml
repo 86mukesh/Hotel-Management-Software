@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Grand Royal Palace Hotel</string>
+    <string name="title_activity_main">Grand Royal Palace Hotel</string>
+    <string name="package_name">com.grandroyalpalace.hotel</string>
+    <string name="custom_url_scheme">com.grandroyalpalace.hotel</string>
+</resources>

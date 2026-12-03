@@ -1,0 +1,16 @@
+node_modules/
+.npm-cache/
+.build-tmp/
+android-tooling/
+android/hs_err_pid*.log
+www/
+.env
+hotel_database.json
+hotel_admin_credentials.json
+hotel_admin_credentials.json.*.tmp
+npm-debug.log*
+/uploads/menu-images/
+/android/.gradle/
+/android/**/build/
+/android/local.properties
+/android/.idea/

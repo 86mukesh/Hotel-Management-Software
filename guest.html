@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Guest Rooms & Reviews | Grand Royal Palace</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app-config.js"></script>
+</head>
+<body class="guest-page">
+  <header class="guest-header">
+    <a class="guest-brand" href="guest.html">👑 <span id="hotelName">Grand Royal Palace</span></a>
+    <div class="guest-header-actions">
+      <button class="btn btn-secondary theme-toggle" type="button" data-app-theme-toggle onclick="toggleAppTheme()">☀️ Day mode</button>
+      <a id="whatsappLink" class="btn btn-success" hidden target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+      <a class="btn btn-secondary" href="index.html">Hotel staff</a>
+    </div>
+  </header>
+
+  <main class="guest-main">
+    <section class="guest-intro">
+      <p class="guest-eyebrow">A stay made personal</p>
+      <h1>Find your next stay</h1>
+      <p>Browse our rooms, manage your hotel account, and rate a room after your completed stay.</p>
+      <p class="guest-privacy-note">Your account is stored on the hotel database. We collect only your name, email and phone; your password is stored as a secure hash.</p>
+      <div id="guestMessage" class="guest-message" role="status" aria-live="polite"></div>
+      <form id="guestServerForm" class="guest-server-form" hidden>
+        <label class="form-label" for="guestServerUrl">Hotel's HTTPS API address</label>
+        <div class="guest-server-fields">
+          <input class="input" id="guestServerUrl" type="url" autocomplete="url" placeholder="https://hotel.example.com" required>
+          <button class="btn btn-gold" type="submit">Connect</button>
+        </div>
+        <small class="guest-muted">Enter the central server address provided by the hotel. Use HTTPS.</small>
+      </form>
+    </section>
+
+    <section class="guest-account-layout" aria-label="Customer account">
+      <div id="authPanel" class="guest-panel">
+        <div class="guest-panel-heading">
+          <div>
+            <p class="guest-eyebrow">Customer account</p>
+            <h2 id="authHeading">Sign in to your account</h2>
+            <p class="guest-auth-description">Manage your bookings and room ratings from one secure account.</p>
+          </div>
+          <button id="authModeButton" class="btn btn-secondary" type="button">Create account instead</button>
+        </div>
+        <div id="authMessage" class="guest-message guest-auth-message" role="status" aria-live="polite"></div>
+
+        <form id="registerForm" class="guest-form" hidden>
+          <div class="guest-form-grid">
+            <div class="guest-form-field">
+              <label class="form-label" for="registerName">Full name</label>
+              <input class="input" id="registerName" name="name" autocomplete="name" maxlength="120" placeholder="How should we address you?" required>
+            </div>
+            <div class="guest-form-field">
+              <label class="form-label" for="registerPhone">Mobile number</label>
+              <input class="input" id="registerPhone" name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="Your contact number" required>
+            </div>
+            <div class="guest-form-field guest-form-field-wide">
+              <label class="form-label" for="registerEmail">Email address</label>
+              <input class="input" id="registerEmail" name="email" type="email" autocomplete="email" maxlength="191" placeholder="you@example.com" required>
+            </div>
+            <div class="guest-form-field guest-form-field-wide">
+              <label class="form-label" for="registerPassword">Password <span>(at least 10 characters)</span></label>
+              <div class="auth-password-field">
+                <input class="input" id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Create a strong password" required>
+                <button id="registerPasswordVisibility" class="auth-password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <div class="guest-password-actions">
+                <button id="generateRegistrationPasswordButton" class="btn btn-secondary btn-sm" type="button">Generate strong password</button>
+                <button id="copyRegistrationPasswordButton" class="btn btn-secondary btn-sm" type="button" disabled>Copy password</button>
+              </div>
+              <small class="guest-muted">Or create a password of your choice. Your password is never shown to hotel staff.</small>
+            </div>
+          </div>
+          <label class="guest-consent">
+            <input id="privacyConsent" type="checkbox" required>
+            <span>I agree to the hotel storing these details and matching my email to my bookings so I can see my stay history and rate completed stays. WhatsApp is optional and opens a chat only when I choose it.</span>
+          </label>
+          <button id="registerSubmitButton" class="btn btn-gold btn-block" type="submit">Create account</button>
+          <p class="guest-verification-note"><span aria-hidden="true">✉</span> We'll send a secure verification link to your email.</p>
+        </form>
+
+        <form id="loginForm" class="guest-form">
+          <label class="form-label" for="loginEmail">Email</label>
+          <input class="input" id="loginEmail" name="email" type="email" autocomplete="email" required>
+          <label class="form-label" for="loginPassword">Password</label>
+          <input class="input" id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+          <button class="btn btn-gold btn-block" type="submit">Sign in</button>
+        </form>
+        <button id="resendVerificationButton" class="btn btn-secondary" type="button" hidden>Resend verification email</button>
+      </div>
+
+      <div id="accountPanel" class="guest-panel" hidden>
+        <div class="guest-panel-heading">
+          <div>
+            <p class="guest-eyebrow">Your account</p>
+            <h2 id="customerGreeting"></h2>
+            <p id="customerEmail" class="guest-muted"></p>
+            <p id="customerId" class="guest-customer-id" hidden></p>
+          </div>
+          <button id="logoutButton" class="btn btn-secondary" type="button">Sign out</button>
+        </div>
+        <h3>Your bookings</h3>
+        <p class="guest-muted">Bookings appear here when the email on your reservation matches your account.</p>
+        <div id="customerCashbackOffer" class="guest-cashback-offer" hidden>
+          <span class="guest-cashback-icon" aria-hidden="true">🎁</span>
+          <div>
+            <strong>10% Welcome Cashback</strong>
+            <p>Available on your next direct qualifying stay. Subject to hotel confirmation and current terms.</p>
+          </div>
+        </div>
+        <div id="bookingList" class="guest-booking-list"></div>
+      </div>
+    </section>
+
+    <section class="guest-rooms-section">
+      <div class="guest-section-heading">
+        <div>
+          <p class="guest-eyebrow">The room collection</p>
+          <h2>Rooms & guest ratings</h2>
+        </div>
+        <span class="guest-muted">Ratings are available after a completed stay.</span>
+      </div>
+      <div id="roomGrid" class="guest-room-grid" aria-live="polite"></div>
+    </section>
+
+    <footer class="guest-footer">
+      <span id="hotelContact"></span>
+      <span>Customer information is used for account and booking services only.</span>
+    </footer>
+  </main>
+  <dialog id="registrationSuccessDialog" class="guest-success-dialog" aria-labelledby="registrationSuccessTitle">
+    <div class="guest-success-icon" aria-hidden="true">✓</div>
+    <h2 id="registrationSuccessTitle">Registration successful!</h2>
+    <p>Your account details have been saved. A verification email was sent to <strong id="registrationSuccessEmail"></strong>.</p>
+    <p id="registrationSuccessCustomerIdRow" class="guest-customer-id" hidden>Your Customer ID: <strong id="registrationSuccessCustomerId"></strong></p>
+    <p>Open the email and verify your address within 30 minutes before signing in. Check your spam folder if it is not in your inbox.</p>
+    <button class="btn btn-gold btn-block" type="button" onclick="closeRegistrationSuccess()">OK</button>
+  </dialog>
+  <script src="guest.js"></script>
+</body>
+</html>
