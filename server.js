@@ -7,8 +7,8 @@
 
 require('dotenv').config();
 
-if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 10) {
-  console.error('[Configuration Error] Set a private ADMIN_PASSWORD of at least 10 characters in .env before starting the server.');
+if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 12) {
+  console.error('[Configuration Error] Set a private ADMIN_PASSWORD of at least 12 characters in .env before starting the server.');
   process.exit(1);
 }
 
@@ -25,6 +25,9 @@ const DB_FILE = path.join(__dirname, 'hotel_database.json');
 const ADMIN_CREDENTIAL_FILE = path.join(__dirname, 'hotel_admin_credentials.json');
 const MENU_IMAGE_DIR = path.join(__dirname, 'uploads', 'menu-images');
 const MAX_MENU_IMAGE_BYTES = 3 * 1024 * 1024;
+const ADMIN_CREDENTIAL_PERSISTENCE_DISABLED = process.env.DISABLE_ADMIN_CREDENTIAL_PERSISTENCE === 'true';
+const ADMIN_CREDENTIAL_PERSISTENCE_ERROR =
+  'Administrator credential changes are disabled on this no-disk host. Update ADMIN_USERNAME and ADMIN_PASSWORD in the hosting environment settings.';
 const configuredCorsOrigins = process.env.CORS_ORIGINS || process.env.ALLOWED_CORS_ORIGINS || '';
 const ALLOWED_CORS_ORIGINS = new Set([
   ...(configuredCorsOrigins.split(',').map(origin => origin.trim()).filter(Boolean)),
@@ -130,7 +133,10 @@ async function initializeMySql() {
     database: process.env.MYSQL_DATABASE,
     waitForConnections: true,
     connectionLimit: 10,
-    charset: 'utf8mb4'
+    charset: 'utf8mb4',
+    ...(process.env.MYSQL_SSL === 'true'
+      ? { ssl: process.env.MYSQL_SSL_CA ? { ca: process.env.MYSQL_SSL_CA.replace(/\\n/g, '\n') } : {} }
+      : {})
   });
 
   for (const table of Object.values(MYSQL_COLLECTION_TABLES)) {
@@ -470,12 +476,13 @@ async function saveAdminCredentialOverride(password, username = getAdminUsername
 }
 
 function getEmailVerificationConfig() {
-  const { SMTP_HOST, SMTP_FROM, PUBLIC_BASE_URL } = process.env;
-  if (!SMTP_HOST || !SMTP_FROM || !PUBLIC_BASE_URL) return null;
+  const { SMTP_HOST, SMTP_FROM } = process.env;
+  const publicBaseUrl = process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL;
+  if (!SMTP_HOST || !SMTP_FROM || !publicBaseUrl) return null;
 
   let baseUrl;
   try {
-    baseUrl = new URL(PUBLIC_BASE_URL);
+    baseUrl = new URL(publicBaseUrl);
   } catch {
     return null;
   }
@@ -705,6 +712,9 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/api/admin/password-reset/request' && method === 'POST') {
+        if (ADMIN_CREDENTIAL_PERSISTENCE_DISABLED) {
+          return sendJson(res, 503, { error: ADMIN_CREDENTIAL_PERSISTENCE_ERROR });
+        }
         if (!allowLoginAttempt(req, res, 'admin-password-reset', 5)) return;
         if (Date.now() - adminPasswordResetRequestedAt < 60 * 1000) {
           return sendJson(res, 429, { error: 'A reset link was sent recently. Check the administrator email before requesting another.' });
@@ -727,6 +737,9 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/api/admin/password-reset/complete' && method === 'POST') {
+        if (ADMIN_CREDENTIAL_PERSISTENCE_DISABLED) {
+          return sendJson(res, 503, { error: ADMIN_CREDENTIAL_PERSISTENCE_ERROR });
+        }
         if (!allowLoginAttempt(req, res, 'admin-password-reset-complete', 10)) return;
         recordLoginFailure(req, 'admin-password-reset-complete');
         const payload = await parseBody(req, 4096);
@@ -784,6 +797,9 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { username: getAdminUsername() });
       }
       if (pathname === '/api/admin/credentials' && method === 'POST') {
+        if (ADMIN_CREDENTIAL_PERSISTENCE_DISABLED) {
+          return sendJson(res, 503, { error: ADMIN_CREDENTIAL_PERSISTENCE_ERROR });
+        }
         const adminSession = getSession(req, 'admin');
         if (!adminSession) return sendJson(res, 401, { error: 'Administrator sign-in is required.' });
         if (!allowLoginAttempt(req, res, 'admin-credentials', 10)) return;
@@ -1124,6 +1140,10 @@ const server = http.createServer(async (req, res) => {
           imageBuffer.toString('ascii', 8, 12) === 'WEBP';
         if (!isJpeg && !isPng && !isWebp) {
           return sendJson(res, 400, { error: 'Image data does not match the declared format' });
+        }
+
+        if (process.env.MENU_IMAGE_STORAGE === 'inline') {
+          return sendJson(res, 201, { success: true, imageUrl: payload.image });
         }
 
         const extension = match[1] === 'jpeg' ? 'jpg' : match[1];

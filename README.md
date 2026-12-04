@@ -92,7 +92,7 @@ A comprehensive, state-of-the-art **Property Management System (PMS)** and **Foo
 
 ### Option 2: Central Database Server (Multi-Device / Network)
 1. Install the project dependencies by running `npm install`.
-2. Copy `.env.example` to `.env`. Set a private `ADMIN_PASSWORD` of at least 10 characters (and optionally change `ADMIN_USERNAME`). The server uses `hotel_database.json` by default. To enable administrator password-reset links and customer registration, set `ADMIN_EMAIL`, `PUBLIC_BASE_URL` to the actual customer-portal base URL, and the hotel's `SMTP_*` settings. Customer registration remains unavailable until email verification is configured. To use MySQL instead of JSON storage, uncomment and configure the optional `MYSQL_*` settings (see [MySQL setup](#mysql-setup)). Never commit or share `.env`.
+2. Copy `.env.example` to `.env`. Set a private `ADMIN_PASSWORD` of at least 12 characters (and optionally change `ADMIN_USERNAME`). The server uses `hotel_database.json` by default. To enable administrator password-reset links and customer registration, set `ADMIN_EMAIL`, `PUBLIC_BASE_URL` to the actual customer-portal base URL, and the hotel's `SMTP_*` settings. Customer registration remains unavailable until email verification is configured. To use MySQL instead of JSON storage, uncomment and configure the optional `MYSQL_*` settings (see [MySQL setup](#mysql-setup)). Never commit or share `.env`.
 3. Double-click **`start-server.bat`** (or run `npm start` in terminal). By default, the server listens only on this computer (`HOST=127.0.0.1`).
 4. Open `http://localhost:3000` for local use. Sign in to the PMS with the administrator credentials from `.env`; customers use `http://localhost:3000/guest.html`. If the static page is opened through the common local preview port `5500`, it automatically connects to the API on port `3000`.
 5. To allow other devices on a trusted local network to connect, set `HOST=0.0.0.0` in `.env`, restrict port 3000 with the machine's firewall, and use the server computer's local IP address. Do not expose this plain-HTTP server to the public internet or send passwords/customer information over an untrusted network; use an HTTPS reverse proxy for public access.
@@ -103,9 +103,17 @@ Browser-only mode is intended for local/offline use and does not share customer 
 ### Hosting the server
 GitHub stores this project's source code; it does not run the Node.js API server. GitHub Pages alone cannot provide customer registration, email verification, shared bookings, or the database. Run `server.js` on a Node.js host or hotel server, configure its private environment variables there, and point the customer portal to that server. Do not put `.env`, SMTP passwords, database credentials, or customer data in the repository.
 
-After signing in, use **Settings → Admin Account** to change the administrator username, password, or both. The current password must be confirmed; new passwords must be 10–128 characters, and the username must be 3–64 characters with no spaces. The current session stays active and other administrator sessions are signed out. Updated credentials are saved centrally as a salted password hash in the git-ignored `hotel_admin_credentials.json` file.
+#### Render preview
 
-The staff sign-in screen can also email a one-time password-reset link to `ADMIN_EMAIL`. Reset passwords are stored as salted hashes in `hotel_admin_credentials.json` and take precedence over `ADMIN_PASSWORD`; a custom username is preserved. Removing that file and restarting the server restores both credentials from `.env`.
+The root `render.yaml` defines a free Render web service that serves both the app and Node API. In the Render Dashboard, create a Blueprint from this GitHub repository and enter the requested MySQL, administrator, and SMTP environment values there. Use a MySQL database reachable from Render, a dedicated least-privilege database user, and TLS; if your provider requires a custom CA certificate, add it as `MYSQL_SSL_CA` in Render.
+
+The free Render plan is for previews, not production: it sleeps after 15 minutes without traffic and can take about a minute to wake. The main hotel records live in MySQL. Without a persistent disk, administrator credential changes and password-reset links are disabled; change `ADMIN_USERNAME` or `ADMIN_PASSWORD` in Render's environment settings instead. Menu photos are stored inline with menu data in MySQL. Render automatically supplies the public URL used by customer email-verification links; `PUBLIC_BASE_URL` can override it if you use a custom domain.
+
+Use the Render service URL for the shared, server-backed app. The GitHub Pages URL remains a static preview and does not provide the central API.
+
+After signing in to a server with persistent storage, use **Settings → Admin Account** to change the administrator username, password, or both. The current password must be confirmed; new passwords must be 10–128 characters, and the username must be 3–64 characters with no spaces. The current session stays active and other administrator sessions are signed out. Updated credentials are saved centrally as a salted password hash in the git-ignored `hotel_admin_credentials.json` file.
+
+The staff sign-in screen can also email a one-time password-reset link to `ADMIN_EMAIL` on servers with persistent storage. Reset passwords are stored as salted hashes in `hotel_admin_credentials.json` and take precedence over `ADMIN_PASSWORD`; a custom username is preserved. Removing that file and restarting the server restores both credentials from `.env`.
 
 ### Android APK
 1. Install Node.js 22, JDK 21, and Android SDK Platform 36 / Build Tools 36.0.0. Set `JAVA_HOME`, `ANDROID_HOME`, and `ANDROID_SDK_ROOT` to those installations. The `build-apk.bat` launcher uses the project-local `android-tooling` paths when present; npm and Gradle caches/build temp files stay on D: for this Windows setup.
@@ -118,7 +126,7 @@ The staff sign-in screen can also email a one-time password-reset link to `ADMIN
    ```sql
    CREATE DATABASE hotel_management CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
-2. Copy `.env.example` to `.env`; set `ADMIN_PASSWORD` to a private password with at least 10 characters, set `ADMIN_EMAIL`, the SMTP host/port/sender and `PUBLIC_BASE_URL` for password reset and customer verification emails, and uncomment/configure `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` for your MySQL server.
+2. Copy `.env.example` to `.env`; set `ADMIN_PASSWORD` to a private password with at least 12 characters, set `ADMIN_EMAIL`, the SMTP host/port/sender and `PUBLIC_BASE_URL` for password reset and customer verification emails, and uncomment/configure `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` for your MySQL server.
 3. Run `npm install` and then start the app. The server creates its required tables automatically. Keep `.env` private; it contains database credentials.
 4. Existing records from `hotel_database.json` are imported automatically when the configured MySQL tables are empty.
 
