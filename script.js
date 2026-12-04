@@ -1609,7 +1609,7 @@ function printTaxInvoice() {
     showToast('The tax invoice has no printable data.', 'error');
     return;
   }
-  window.requestAnimationFrame(() => window.print());
+  window.print();
 }
 
 let invoiceSignatureBookingId = null;
