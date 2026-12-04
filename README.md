@@ -93,9 +93,9 @@ A comprehensive, state-of-the-art **Property Management System (PMS)** and **Foo
 ### Option 2: Central Database Server (Multi-Device / Network)
 1. Install the project dependencies by running `npm install`.
 2. Copy `.env.example` to `.env`. Set a private `ADMIN_PASSWORD` of at least 10 characters (and optionally change `ADMIN_USERNAME`). The server uses `hotel_database.json` by default. To enable administrator password-reset links and customer registration, set `ADMIN_EMAIL`, `PUBLIC_BASE_URL` to the actual customer-portal base URL, and the hotel's `SMTP_*` settings. Customer registration remains unavailable until email verification is configured. To use MySQL instead of JSON storage, uncomment and configure the optional `MYSQL_*` settings (see [MySQL setup](#mysql-setup)). Never commit or share `.env`.
-3. Double-click **`start-server.bat`** (or run `npm start` in terminal).
+3. Double-click **`start-server.bat`** (or run `npm start` in terminal). By default, the server listens only on this computer (`HOST=127.0.0.1`).
 4. Open `http://localhost:3000` for local use. Sign in to the PMS with the administrator credentials from `.env`; customers use `http://localhost:3000/guest.html`. If the static page is opened through the common local preview port `5500`, it automatically connects to the API on port `3000`.
-5. Before exposing the server to other devices or the public internet, put it behind HTTPS. Do not send passwords or customer information over a plain-HTTP network.
+5. To allow other devices on a trusted local network to connect, set `HOST=0.0.0.0` in `.env`, restrict port 3000 with the machine's firewall, and use the server computer's local IP address. Do not expose this plain-HTTP server to the public internet or send passwords/customer information over an untrusted network; use an HTTPS reverse proxy for public access.
 6. Configure the WhatsApp country-code number in **Settings → Hotel Property Details**. For a first run with an empty database, the PMS initializes the hotel's room and demo records.
 
 Browser-only mode is intended for local/offline use and does not share customer accounts between devices. The central server is required for customer registration, shared bookings, reviews and WhatsApp configuration.

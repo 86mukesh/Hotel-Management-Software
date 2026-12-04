@@ -20,6 +20,7 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || '127.0.0.1';
 const DB_FILE = path.join(__dirname, 'hotel_database.json');
 const ADMIN_CREDENTIAL_FILE = path.join(__dirname, 'hotel_admin_credentials.json');
 const MENU_IMAGE_DIR = path.join(__dirname, 'uploads', 'menu-images');
@@ -1194,7 +1195,7 @@ const server = http.createServer(async (req, res) => {
 
 // Start Server
 databaseReady.then(() => {
-  server.listen(PORT, () => {
+  server.listen(PORT, HOST, () => {
     console.log('================================================================');
     console.log(`👑 GRAND ROYAL PALACE - HOTEL MANAGEMENT DATABASE SERVER`);
     console.log(`📡 Server running at: http://localhost:${PORT}`);
