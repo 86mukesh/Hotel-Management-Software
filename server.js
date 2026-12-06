@@ -19,7 +19,7 @@ const url = require('url');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
 const DB_FILE = path.join(__dirname, 'hotel_database.json');
 const ADMIN_CREDENTIAL_FILE = path.join(__dirname, 'hotel_admin_credentials.json');
