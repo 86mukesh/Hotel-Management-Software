@@ -213,6 +213,10 @@ body {
   background: var(--status-occupied);
 }
 
+.auth-connection[data-status="local"] .auth-connection-dot {
+  background: var(--gold-400);
+}
+
 .auth-retry-button {
   margin-left: auto;
   padding: 3px 8px;

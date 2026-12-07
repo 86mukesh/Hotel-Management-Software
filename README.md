@@ -109,7 +109,7 @@ The root `render.yaml` defines a free Render web service that serves both the ap
 
 The free Render plan is for previews, not production: it sleeps after 15 minutes without traffic and can take about a minute to wake. The main hotel records live in MySQL. Without a persistent disk, administrator credential changes and password-reset links are disabled; change `ADMIN_USERNAME` or `ADMIN_PASSWORD` in Render's environment settings instead. Menu photos are stored inline with menu data in MySQL. Render automatically supplies the public URL used by customer email-verification links; `PUBLIC_BASE_URL` can override it if you use a custom domain.
 
-Use the Render service URL for the shared, server-backed app. The GitHub Pages URL remains a static preview and does not provide the central API.
+Use the Render service URL for the shared, server-backed app. The GitHub Pages URL remains a static preview and does not provide the central API; the staff dashboard uses browser-local data there, while the customer portal requires a configured HTTPS API server URL.
 
 After signing in to a server with persistent storage, use **Settings → Admin Account** to change the administrator username, password, or both. The current password must be confirmed; new passwords must be 10–128 characters, and the username must be 3–64 characters with no spaces. The current session stays active and other administrator sessions are signed out. Updated credentials are saved centrally as a salted password hash in the git-ignored `hotel_admin_credentials.json` file.
 

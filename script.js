@@ -36,6 +36,10 @@ function toggleAppTheme() {
   applyAppTheme(document.body.dataset.theme === 'night' ? 'day' : 'night');
 }
 
+function isGitHubPagesHost() {
+  return window.location.hostname.endsWith('.github.io');
+}
+
 function normalizeCentralApiUrl(value) {
   try {
     const url = new URL(String(value || '').trim());
@@ -50,8 +54,13 @@ function normalizeCentralApiUrl(value) {
 
 function getCentralApiUrl() {
   const saved = localStorage.getItem(STORAGE_KEY_API_SERVER_URL);
-  if (saved) return getApiUrlForCentralServer(saved);
+  if (saved) {
+    const savedUrl = getApiUrlForCentralServer(saved);
+    if (isGitHubPagesHost() && savedUrl && new URL(savedUrl).hostname.endsWith('.github.io')) return '';
+    return savedUrl;
+  }
   if (window.HOTEL_APP_NATIVE) return '';
+  if (isGitHubPagesHost()) return '';
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     return getApiUrlForCentralServer(window.location.origin);
   }
@@ -3008,6 +3017,13 @@ async function checkServerConnection() {
   setAdminConnectionStatus('checking', 'Checking hotel server…');
   if (!serverUrl) {
     state.serverUrl = '';
+    if (isGitHubPagesHost() && !enteredUrl) {
+      state.serverConnected = false;
+      setAdminConnectionStatus('local', 'GitHub Pages preview · using this browser’s local data');
+      hideAdminAuthGate();
+      retryButton.disabled = false;
+      return;
+    }
     setAdminConnectionStatus('offline', 'Server address is required.');
     showAdminAuthGate(enteredUrl
       ? 'Enter a valid HTTPS server address (HTTP is allowed for localhost).'

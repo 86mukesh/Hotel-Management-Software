@@ -27,6 +27,10 @@ function toggleAppTheme() {
   applyAppTheme(document.body.dataset.theme === 'night' ? 'day' : 'night');
 }
 
+function isGitHubPagesHost() {
+  return window.location.hostname.endsWith('.github.io');
+}
+
 async function readGuestJsonResponse(response, operation) {
   const body = await response.text();
   if (!body.trim()) {
@@ -54,8 +58,13 @@ function normalizeGuestApiUrl(value) {
 
 function getGuestApiUrl() {
   const saved = localStorage.getItem(API_SERVER_STORAGE_KEY);
-  if (saved) return getGuestApiUrlForCentralServer(saved);
+  if (saved) {
+    const savedUrl = getGuestApiUrlForCentralServer(saved);
+    if (isGitHubPagesHost() && savedUrl && new URL(savedUrl).hostname.endsWith('.github.io')) return '';
+    return savedUrl;
+  }
   if (window.HOTEL_APP_NATIVE) return '';
+  if (isGitHubPagesHost()) return '';
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     return getGuestApiUrlForCentralServer(window.location.origin);
   }
@@ -501,7 +510,9 @@ async function loadGuestPage() {
   if (!serverUrl) {
     serverForm.hidden = false;
     document.getElementById('guestServerUrl').value = localStorage.getItem(API_SERVER_STORAGE_KEY) || '';
-    showGuestMessage('Connect to the hotel central server to load rooms, accounts and ratings.', true);
+    showGuestMessage(isGitHubPagesHost()
+      ? 'GitHub Pages only hosts the app files. Enter the hotel server’s HTTPS URL to load shared rooms, accounts and ratings.'
+      : 'Connect to the hotel central server to load rooms, accounts and ratings.', !isGitHubPagesHost());
     return;
   }
   try {
