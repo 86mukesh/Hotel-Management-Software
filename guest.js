@@ -60,7 +60,10 @@ function getGuestApiUrl() {
   const saved = localStorage.getItem(API_SERVER_STORAGE_KEY);
   if (saved) {
     const savedUrl = getGuestApiUrlForCentralServer(saved);
-    if (isGitHubPagesHost() && savedUrl && new URL(savedUrl).hostname.endsWith('.github.io')) return '';
+    if (isGitHubPagesHost() && savedUrl && new URL(savedUrl).hostname.endsWith('.github.io')) {
+      localStorage.removeItem(API_SERVER_STORAGE_KEY);
+      return '';
+    }
     return savedUrl;
   }
   if (window.HOTEL_APP_NATIVE) return '';
